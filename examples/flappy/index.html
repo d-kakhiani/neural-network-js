@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Flappy Neuroevolution</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #ffd43b;
+      --accent2: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      min-height: 100vh;
+    }
+    h1 {
+      font-size: 18px; margin: 0; padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      letter-spacing: 0.3px;
+    }
+    h1 small { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 12px; }
+    .layout {
+      display: grid;
+      grid-template-columns: 820px 1fr;
+      gap: 16px;
+      padding: 16px;
+      align-items: start;
+    }
+    .canvas-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    canvas#world {
+      display: block;
+      background: #0a0f17;
+      border-radius: 4px;
+      width: 800px; height: 500px;
+    }
+    .sidebar {
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .panel h2 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); margin: 0 0 10px 0; font-weight: 600;
+    }
+    .ctrl-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .ctrl-row label {
+      flex: 0 0 130px; color: var(--text); font-size: 12px;
+    }
+    .ctrl-row input[type=range] {
+      flex: 1; accent-color: var(--accent);
+    }
+    .ctrl-row .val {
+      flex: 0 0 48px; text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; font-size: 12px;
+    }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      background: var(--panel2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 4px;
+      padding: 6px 10px; cursor: pointer; font-size: 12px;
+      font-family: inherit;
+    }
+    button:hover { background: #2a313c; }
+    button.active { background: var(--accent); color: #000; border-color: var(--accent); }
+    .stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px;
+    }
+    .stat-label { color: var(--muted); }
+    .stat-value { color: var(--accent); text-align: right; font-variant-numeric: tabular-nums; }
+    canvas#chart, canvas#netviz {
+      display: block; background: #0a0f17; border-radius: 4px; margin-top: 6px;
+    }
+    canvas#chart { width: 200px; height: 120px; }
+    canvas#netviz { width: 100%; max-width: 360px; height: 200px; }
+    .pending {
+      font-size: 11px; color: var(--muted); margin-top: 6px; min-height: 14px;
+    }
+    .pending.flag { color: var(--accent2); }
+  </style>
+</head>
+<body>
+  <h1>Flappy Neuroevolution <small>neural-network-js demo</small></h1>
+  <div class="layout">
+    <div class="canvas-wrap">
+      <canvas id="world" width="800" height="500"></canvas>
+    </div>
+
+    <div class="sidebar">
+
+      <div class="panel">
+        <h2>Stats</h2>
+        <div class="stats">
+          <div class="stat-label">Generation</div>          <div class="stat-value" id="s-gen">0</div>
+          <div class="stat-label">Alive</div>               <div class="stat-value" id="s-alive">0</div>
+          <div class="stat-label">Current best</div>        <div class="stat-value" id="s-cur">0</div>
+          <div class="stat-label">Gen best (last)</div>     <div class="stat-value" id="s-genbest">0</div>
+          <div class="stat-label">Best ever</div>           <div class="stat-value" id="s-besteever">0</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Controls</h2>
+        <div class="btn-row">
+          <button id="b-pause">Pause</button>
+          <button id="b-1x" class="active">1&times;</button>
+          <button id="b-5x">5&times;</button>
+          <button id="b-25x">25&times;</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Evolution Config</h2>
+        <div class="ctrl-row">
+          <label for="c-pop">population</label>
+          <input type="range" id="c-pop" min="10" max="200" step="1" value="60" />
+          <div class="val" id="v-pop">50</div>
+        </div>
+        <div class="ctrl-row">
+          <label for="c-mr">mutationRate</label>
+          <input type="range" id="c-mr" min="0" max="1" step="0.01" value="0.08" />
+          <div class="val" id="v-mr">0.10</div>
+        </div>
+        <div class="ctrl-row">
+          <label for="c-mrng">mutationRange</label>
+          <input type="range" id="c-mrng" min="0" max="2" step="0.01" value="0.40" />
+          <div class="val" id="v-mrng">0.50</div>
+        </div>
+        <div class="ctrl-row">
+          <label for="c-cr">crossoverRate</label>
+          <input type="range" id="c-cr" min="0" max="1" step="0.01" value="0.50" />
+          <div class="val" id="v-cr">0.50</div>
+        </div>
+        <div class="ctrl-row">
+          <label for="c-fp">fromPrevious</label>
+          <input type="range" id="c-fp" min="0" max="0.5" step="0.01" value="0.20" />
+          <div class="val" id="v-fp">0.20</div>
+        </div>
+        <div class="ctrl-row">
+          <label for="c-nr">newRandom</label>
+          <input type="range" id="c-nr" min="0" max="0.5" step="0.01" value="0.10" />
+          <div class="val" id="v-nr">0.20</div>
+        </div>
+        <div class="ctrl-row">
+          <label for="c-nc">numberOfChildren</label>
+          <input type="range" id="c-nc" min="1" max="5" step="1" value="1" />
+          <div class="val" id="v-nc">1</div>
+        </div>
+        <div class="pending" id="pending"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Fitness History</h2>
+        <canvas id="chart" width="200" height="120"></canvas>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+          <span style="color:var(--accent);">&#9632;</span> best
+          &nbsp;
+          <span style="color:#888;">&#9632;</span> avg
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Best Bird Network</h2>
+        <canvas id="netviz" width="360" height="200"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <script type="module" src="./sim.js"></script>
+</body>
+</html>

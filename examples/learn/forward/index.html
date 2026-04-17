@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forward Pass Walkthrough</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { color-scheme: dark; --line:#2a3142; --accent:#7dd3fc; --good:#22c55e; --bad:#ef4444; --warn:#fbbf24; }
+  body { margin:0; background:#0a0d14; color:#e6edf3; font:15px/1.5 -apple-system,system-ui,sans-serif; padding:24px; }
+  .wrap { max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  .lede { color:#94a3b8; margin:0 0 24px; }
+  .layout { display:grid; gap:20px; grid-template-columns:1fr 360px; }
+  @media (max-width:900px){ .layout { grid-template-columns:1fr; } }
+  .panel { background:#11151e; border:1px solid var(--line); border-radius:12px; padding:18px; }
+  canvas { display:block; width:100%; max-width:100%; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; }
+  .row label { font-size:13px; color:#cbd5e1; min-width:70px; font-family:ui-monospace,monospace; }
+  .row input[type=range] { flex:1; }
+  .row .val { font-family:ui-monospace,monospace; color:var(--accent); min-width:54px; text-align:right; }
+  .controls { display:flex; gap:8px; margin:14px 0; flex-wrap:wrap; }
+  button { background:#1e293b; color:#e6edf3; border:1px solid var(--line); padding:8px 14px; border-radius:8px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--accent); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .step-log { font-family:ui-monospace,monospace; font-size:13px; line-height:1.7; background:#0a0d14; padding:12px 14px; border-radius:8px; border:1px solid var(--line); min-height:120px; max-height:240px; overflow-y:auto; }
+  .step-log .active { color:var(--warn); }
+  .step-log .done { color:#94a3b8; }
+  h3 { margin:18px 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--accent); }
+  .hint { color:#64748b; font-size:12px; margin-top:8px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Forward pass — step by step</h1>
+  <p class="lede">A 3-input → 4-hidden → 1-output network. Hit <b>Step</b> to walk through one neuron at a time and watch the formula evaluate. This is literally what <code>Network.compute()</code> does in the library.</p>
+
+  <div class="layout">
+    <div class="panel">
+      <canvas id="net" width="700" height="380"></canvas>
+      <div class="controls">
+        <button id="step">Step ▶</button>
+        <button id="play">Auto-play</button>
+        <button id="reset">Reset</button>
+        <button id="randomize">Randomize weights</button>
+      </div>
+      <div class="step-log" id="log"></div>
+      <div class="hint">Each hidden/output neuron computes <code>σ(b + Σ wᵢxᵢ)</code>. Inputs (left) are just held values — no activation applied to them.</div>
+    </div>
+
+    <div class="panel">
+      <h3>Inputs</h3>
+      <div class="row"><label>x₁</label><input id="x0" type="range" min="-1" max="1" step="0.01" value="0.6"><span class="val" id="x0v"></span></div>
+      <div class="row"><label>x₂</label><input id="x1" type="range" min="-1" max="1" step="0.01" value="-0.3"><span class="val" id="x1v"></span></div>
+      <div class="row"><label>x₃</label><input id="x2" type="range" min="-1" max="1" step="0.01" value="0.9"><span class="val" id="x2v"></span></div>
+
+      <h3>Read me</h3>
+      <p class="hint">
+        Edges show weights: <span style="color:var(--good)">green = positive</span>,
+        <span style="color:var(--bad)">red = negative</span>, thicker = stronger.<br><br>
+        Neurons brighten with their activation value.<br><br>
+        The <span style="color:var(--warn)">yellow halo</span> highlights the neuron currently being computed.
+      </p>
+
+      <p style="margin-top:18px"><a href="../">← back to learn</a></p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { Network } from '../../../src/Network.js';
+
+const $ = id => document.getElementById(id);
+const sigmoid = z => 1/(1+Math.exp(-z));
+
+let net;
+function buildNet(seed) {
+  const n = new Network();
+  n.perceptronGeneration(3, [4], 1);
+  return n;
+}
+
+function readInputs() {
+  return [parseFloat($('x0').value), parseFloat($('x1').value), parseFloat($('x2').value)];
+}
+
+let step = 0; // 0..N where N = total non-input neurons
+let logHTML = [];
+let playing = false;
+
+function totalSteps() {
+  return net.layers.slice(1).reduce((a, l) => a + l.neurons.length, 0);
+}
+
+function reset() {
+  step = 0; logHTML = [];
+  // assign inputs
+  const xs = readInputs();
+  net.layers[0].neurons.forEach((n, i) => n.value = xs[i]);
+  // clear hidden/output activations
+  for (let li = 1; li < net.layers.length; li++) {
+    net.layers[li].neurons.forEach(n => n.value = 0);
+  }
+  render();
+}
+
+function getCurrentTarget() {
+  // returns {layer:1.., index:0..} or null when done
+  let s = step;
+  for (let li = 1; li < net.layers.length; li++) {
+    if (s < net.layers[li].neurons.length) return { li, idx: s };
+    s -= net.layers[li].neurons.length;
+  }
+  return null;
+}
+
+function doStep() {
+  const t = getCurrentTarget();
+  if (!t) return false;
+  const { li, idx } = t;
+  const layer = net.layers[li];
+  const prev = net.layers[li-1];
+  const neuron = layer.neurons[idx];
+  const xs = prev.neurons.map(n => n.value);
+  const ws = neuron.weights;
+  let sum = neuron.bias;
+  const terms = [];
+  for (let i = 0; i < xs.length; i++) {
+    const t = xs[i] * ws[i];
+    sum += t;
+    terms.push(`${ws[i].toFixed(2)}×${xs[i].toFixed(2)}`);
+  }
+  neuron.value = sigmoid(sum);
+  const labelLayer = li === net.layers.length-1 ? 'output' : `h${li}`;
+  logHTML.push(
+    `<div class="active">[${labelLayer}#${idx}] σ(${neuron.bias.toFixed(2)} + ${terms.join(' + ')}) = σ(${sum.toFixed(2)}) = <b>${neuron.value.toFixed(3)}</b></div>`
+  );
+  // dim previous active line
+  if (logHTML.length > 1) {
+    logHTML[logHTML.length-2] = logHTML[logHTML.length-2].replace('class="active"', 'class="done"');
+  }
+  step++;
+  render();
+  return true;
+}
+
+function autoPlay() {
+  if (!playing) return;
+  if (!doStep()) { playing = false; $('play').textContent = 'Auto-play'; return; }
+  setTimeout(autoPlay, 450);
+}
+
+function render() {
+  // log
+  $('log').innerHTML = logHTML.join('') || '<div class="done">Press <b>Step</b> to begin.</div>';
+  $('log').scrollTop = $('log').scrollHeight;
+  $('step').disabled = !getCurrentTarget();
+
+  // canvas
+  const c = $('net'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+
+  const layerXs = net.layers.map((_, i) => 80 + i * (W - 160) / (net.layers.length - 1));
+  const target = getCurrentTarget();
+
+  // edges
+  for (let li = 1; li < net.layers.length; li++) {
+    const layer = net.layers[li], prev = net.layers[li-1];
+    const xPrev = layerXs[li-1], xThis = layerXs[li];
+    const yPrev = layerYs(prev.neurons.length, H);
+    const yThis = layerYs(layer.neurons.length, H);
+    layer.neurons.forEach((n, ni) => {
+      n.weights.forEach((w, pi) => {
+        const t = Math.min(6, Math.abs(w) * 3 + 0.4);
+        ctx.strokeStyle = w >= 0 ? `rgba(34,197,94,${Math.min(1, Math.abs(w)/2 + 0.15)})` : `rgba(239,68,68,${Math.min(1, Math.abs(w)/2 + 0.15)})`;
+        ctx.lineWidth = t;
+        ctx.beginPath();
+        ctx.moveTo(xPrev + 22, yPrev[pi]);
+        ctx.lineTo(xThis - 22, yThis[ni]);
+        ctx.stroke();
+      });
+    });
+  }
+
+  // nodes
+  for (let li = 0; li < net.layers.length; li++) {
+    const layer = net.layers[li];
+    const ys = layerYs(layer.neurons.length, H);
+    layer.neurons.forEach((n, ni) => {
+      const isActive = target && li === target.li && ni === target.idx;
+      const isInput = li === 0;
+      // halo
+      if (isActive) {
+        ctx.beginPath(); ctx.arc(layerXs[li], ys[ni], 28, 0, Math.PI*2);
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      // body
+      ctx.beginPath(); ctx.arc(layerXs[li], ys[ni], 22, 0, Math.PI*2);
+      const a = Math.abs(n.value);
+      ctx.fillStyle = isInput
+        ? `rgba(125,211,252,${0.25 + a*0.7})`
+        : `rgba(167,139,250,${0.25 + n.value*0.7})`;
+      ctx.fill();
+      ctx.strokeStyle = isInput ? '#7dd3fc' : '#a78bfa'; ctx.lineWidth = 1.5; ctx.stroke();
+      // label
+      ctx.fillStyle = '#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font = '11px ui-monospace,monospace';
+      const lbl = isInput ? `x${ni+1}` : (li === net.layers.length-1 ? 'y' : `h${ni+1}`);
+      ctx.fillText(lbl, layerXs[li], ys[ni] - 4);
+      ctx.font = '10px ui-monospace,monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(n.value.toFixed(2), layerXs[li], ys[ni] + 9);
+    });
+  }
+
+  // layer captions
+  ctx.fillStyle = '#64748b'; ctx.font = '11px ui-monospace,monospace'; ctx.textAlign='center';
+  ctx.fillText('input', layerXs[0], 26);
+  for (let i = 1; i < net.layers.length-1; i++) ctx.fillText('hidden', layerXs[i], 26);
+  ctx.fillText('output', layerXs[net.layers.length-1], 26);
+}
+
+function layerYs(n, H) {
+  const top = 60, bot = H - 30;
+  if (n === 1) return [(top+bot)/2];
+  const ys = [];
+  const step = (bot - top) / (n - 1);
+  for (let i = 0; i < n; i++) ys.push(top + step * i);
+  return ys;
+}
+
+// wire up
+['x0','x1','x2'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    $(id+'v').textContent = parseFloat($(id).value).toFixed(2);
+    reset();
+  });
+});
+$('step').addEventListener('click', doStep);
+$('reset').addEventListener('click', reset);
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? 'Pause' : 'Auto-play';
+  if (playing) {
+    if (!getCurrentTarget()) reset();
+    autoPlay();
+  }
+});
+$('randomize').addEventListener('click', () => { net = buildNet(); reset(); });
+
+// init
+net = buildNet();
+['x0','x1','x2'].forEach(id => $(id+'v').textContent = parseFloat($(id).value).toFixed(2));
+reset();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snake — neuroevolution</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { color-scheme: dark; --line:#2a3142; --accent:#7dd3fc; --good:#4ade80; --bad:#ef4444; }
+  body { margin:0; background:#0a0d14; color:#e6edf3; font:15px/1.5 -apple-system,system-ui,sans-serif; padding:24px; }
+  .wrap { max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  .lede { color:#94a3b8; margin:0 0 18px; max-width:680px; }
+  .layout { display:grid; gap:20px; grid-template-columns:auto 320px; align-items:start; }
+  @media (max-width:900px){ .layout { grid-template-columns:1fr; } }
+  .panel { background:#11151e; border:1px solid var(--line); border-radius:12px; padding:18px; }
+  canvas { display:block; }
+  .game-wrap { display:inline-block; padding:16px; background:#06140a; border:3px solid var(--good); border-radius:8px; }
+  .hud { font-family:'Press Start 2P', ui-monospace, monospace; color:var(--good); font-size:13px; margin-bottom:10px; letter-spacing:1px; text-shadow:0 0 6px #4ade8055; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; }
+  .row label { font-size:12px; color:#cbd5e1; min-width:120px; font-family:ui-monospace,monospace; }
+  .row input[type=range] { flex:1; }
+  .row .val { font-family:ui-monospace,monospace; color:var(--accent); min-width:48px; text-align:right; font-size:12px; }
+  .controls { display:flex; gap:6px; margin:12px 0; flex-wrap:wrap; }
+  button { background:#1e293b; color:#e6edf3; border:1px solid var(--line); padding:6px 12px; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; }
+  button:hover { border-color:var(--accent); }
+  button.active { background:#1e3a8a; border-color:var(--accent); }
+  h3 { margin:14px 0 4px; font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--accent); }
+  .stats { font-family:ui-monospace,monospace; font-size:12px; color:#94a3b8; margin-top:8px; line-height:1.7; }
+  a { color:var(--accent); }
+  .pop-strip { display:flex; gap:2px; margin-top:8px; height:18px; }
+  .pop-strip div { flex:1; background:#1d6b35; border-radius:1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Snake — evolved by natural selection</h1>
+  <p class="lede">Each generation, 80 snake-brains play a full game in the background. The fittest one is replayed on the screen — that's what you watch. The snake gets smarter every generation.</p>
+
+  <div class="layout">
+    <div>
+      <div class="game-wrap">
+        <div class="hud" id="hud">SCORE 000 · BEST 000 · GEN 001</div>
+        <canvas id="game" width="500" height="500"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Speed</h3>
+      <div class="controls">
+        <button data-speed="6" class="active">1×</button>
+        <button data-speed="20">3×</button>
+        <button data-speed="60">10×</button>
+        <button id="skip">Skip replay ⏭</button>
+        <button id="pause">Pause</button>
+      </div>
+
+      <h3>Live config</h3>
+      <div class="row"><label>population</label><input id="population" type="range" min="20" max="200" step="5" value="80"><span class="val" id="populationv"></span></div>
+      <div class="row"><label>mutationRate</label><input id="mutationRate" type="range" min="0" max="1" step="0.01" value="0.08"><span class="val" id="mutationRatev"></span></div>
+      <div class="row"><label>mutationRange</label><input id="mutationRange" type="range" min="0" max="2" step="0.05" value="0.4"><span class="val" id="mutationRangev"></span></div>
+      <div class="row"><label>crossoverRate</label><input id="crossoverRate" type="range" min="0" max="1" step="0.01" value="0.5"><span class="val" id="crossoverRatev"></span></div>
+      <div class="row"><label>fromPrevious</label><input id="fromPrevious" type="range" min="0" max="0.5" step="0.01" value="0.2"><span class="val" id="fromPreviousv"></span></div>
+      <div class="row"><label>newRandom</label><input id="newRandom" type="range" min="0" max="0.5" step="0.01" value="0.1"><span class="val" id="newRandomv"></span></div>
+      <div class="row"><label>numberOfChildren</label><input id="numberOfChildren" type="range" min="1" max="5" step="1" value="1"><span class="val" id="numberOfChildrenv"></span></div>
+
+      <h3>Fitness over generations</h3>
+      <canvas id="chart" width="280" height="120" style="background:#0a0d14;border-radius:6px;border:1px solid var(--line)"></canvas>
+
+      <h3>Brain — best of generation</h3>
+      <canvas id="brain" width="280" height="200" style="background:#0a0d14;border-radius:6px;border:1px solid var(--line)"></canvas>
+
+      <div class="stats" id="stats"></div>
+      <p style="margin-top:14px"><a href="../">← all demos</a></p>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./sim.js"></script>
+</body>
+</html>

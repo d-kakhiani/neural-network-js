@@ -5,9 +5,9 @@ import { Genome } from "./src/Genome.js";
 
 export default class Run {
   constructor(props = {}) {
-    let customProps = Object.keys(props);
-    for (let prop of customProps) {
-      if (config[prop]) {
+    // Use `in` so that legitimate falsy overrides (e.g. mutationRate: 0) are honored.
+    for (const prop of Object.keys(props)) {
+      if (prop in config) {
         config[prop] = props[prop];
       }
     }
@@ -16,63 +16,37 @@ export default class Run {
   }
 
   /**
-   * Initial data for model, it could be previously trained data or start from scratch.
-   * It will create network and return entire generation based on data provided.
-   * @param data
-   * @returns {*[]}
+   * Build a Generation worth of networks from previously trained data.
    */
   initialGeneration(data) {
-    let generation = [];
-    let training = this.trainData || true;
     if (typeof data === 'string') {
-      data = JSON.parse(data)
+      data = JSON.parse(data);
     }
-    for (let network of data) {
-      generation.push(new Network(network, training));
-    }
-    return generation;
+    return data.map(network => new Network(network, true));
   }
 
-  /**
-   * Set trained data for network.
-   * @param data
-   */
   setTrained(data) {
     this.trainData = data;
   }
 
   /**
-   * Next generation based on current generation.
-   * This would be called after scoring each network in generation. Once all networks are scored, this method will be called to get next generation.
-   * @returns {Network[]}
+   * Materialize the next generation, then prune old generations to bound memory.
+   * Keeps only the most recent 3 generations (the previous bug kept the OLDEST).
    */
   nextGeneration() {
-    let newGeneration = [...this.evolution.nextGeneration()].map(network => new Network(network));
-
-    // TODO need memory clean
+    const newGeneration = [...this.evolution.nextGeneration()].map(network => new Network(network));
 
     if (this.evolution.generations.length > 3) {
-      this.evolution.generations = this.evolution.generations.slice(0, this.evolution.generations.length - 2)
+      this.evolution.generations = this.evolution.generations.slice(-3);
     }
 
     return newGeneration;
   }
 
-  /**
-   * Train data for network. It will be used to train network, save each network score; and based on score, it will create next generation.
-   * @param network
-   * @param score
-   */
   networkScore(network, score) {
     this.evolution.addGenome(new Genome(score, network.data));
   }
 
-  /**
-   * Compute score for network based on inputs.
-   * @param network
-   * @param inputs
-   * @returns {*}
-   */
   computeScore(network, inputs) {
     return this.evolution.constructor.computeScore(network, inputs);
   }

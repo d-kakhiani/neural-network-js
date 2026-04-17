@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Compare Configs &mdash; Flappy Neuroevolution</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --cyan: #56d4ff;
+      --magenta: #ff6ad5;
+      --accent: #ffd43b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      min-height: 100vh;
+    }
+    header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    h1 {
+      font-size: 18px; margin: 0 0 4px 0;
+      letter-spacing: 0.3px;
+    }
+    .banner {
+      color: var(--muted); font-size: 12px;
+    }
+    .banner b { color: var(--text); }
+    .toolbar {
+      display: flex; gap: 8px; align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-wrap: wrap;
+    }
+    .toolbar .spacer { flex: 1; }
+    .toolbar .stat {
+      color: var(--muted); font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .toolbar .stat span { color: var(--accent); }
+
+    button {
+      background: var(--panel2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 4px;
+      padding: 6px 10px; cursor: pointer; font-size: 12px;
+      font-family: inherit;
+    }
+    button:hover { background: #2a313c; }
+    button.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+    .arena {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 16px;
+    }
+    @media (max-width: 1280px) {
+      .arena { grid-template-columns: 1fr; }
+    }
+    .col {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .col.A { border-top: 3px solid var(--cyan); }
+    .col.B { border-top: 3px solid var(--magenta); }
+    .col h2 {
+      font-size: 14px; margin: 0 0 8px 0;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .col.A h2 .dot { background: var(--cyan); }
+    .col.B h2 .dot { background: var(--magenta); }
+    .dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    }
+    .preset { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 4px; }
+    canvas.world {
+      display: block;
+      background: #0a0f17;
+      border-radius: 4px;
+      width: 100%;
+      max-width: 600px;
+      height: 300px;
+      margin: 0 auto;
+    }
+    .col-stats {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 4px 8px; margin-top: 8px;
+      font-size: 12px;
+    }
+    .col-stats .label { color: var(--muted); }
+    .col-stats .value { color: var(--accent); text-align: right; font-variant-numeric: tabular-nums; }
+
+    .ctrls {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .ctrl-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+    }
+    .ctrl-row label {
+      flex: 0 0 130px; font-size: 12px;
+    }
+    .ctrl-row input[type=range] { flex: 1; accent-color: var(--accent); }
+    .ctrl-row .val {
+      flex: 0 0 44px; text-align: right;
+      color: var(--accent); font-variant-numeric: tabular-nums; font-size: 12px;
+    }
+    .col.A .ctrl-row input[type=range] { accent-color: var(--cyan); }
+    .col.A .ctrl-row .val { color: var(--cyan); }
+    .col.B .ctrl-row input[type=range] { accent-color: var(--magenta); }
+    .col.B .ctrl-row .val { color: var(--magenta); }
+    .pending {
+      font-size: 11px; color: var(--muted); margin-top: 4px; min-height: 14px;
+    }
+    .pending.flag { color: var(--accent); }
+
+    .chart-wrap {
+      padding: 12px 16px 24px 16px;
+    }
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .chart-card h2 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted); margin: 0 0 8px 0; font-weight: 600;
+    }
+    canvas#chart {
+      display: block; background: #0a0f17; border-radius: 4px;
+      width: 100%; max-width: 800px; height: 160px; margin: 0 auto;
+    }
+    .legend {
+      display: flex; gap: 14px; flex-wrap: wrap;
+      font-size: 11px; color: var(--muted); margin-top: 8px;
+      justify-content: center;
+    }
+    .legend .swatch {
+      display: inline-block; width: 18px; height: 3px; vertical-align: middle;
+      margin-right: 4px; border-radius: 2px;
+    }
+    .legend .dashed {
+      background: repeating-linear-gradient(
+        to right, currentColor 0 4px, transparent 4px 8px
+      );
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Compare Configs &mdash; Flappy Neuroevolution</h1>
+    <div class="banner">
+      <b>Same problem, different settings.</b>
+      Watch which one wins. Drag the sliders to experiment.
+      Defaults: <span style="color:var(--cyan)">A &ldquo;Aggressive&rdquo;</span> vs
+      <span style="color:var(--magenta)">B &ldquo;Gentle&rdquo;</span>.
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button id="b-pause">Pause</button>
+    <button id="b-1x" class="active">1&times;</button>
+    <button id="b-5x">5&times;</button>
+    <button id="b-25x">25&times;</button>
+    <button id="b-reset">Reset both</button>
+    <div class="spacer"></div>
+    <div class="stat">gen <span id="s-gen">0</span></div>
+    <div class="stat">A best <span id="s-Abest" style="color:var(--cyan)">0</span></div>
+    <div class="stat">B best <span id="s-Bbest" style="color:var(--magenta)">0</span></div>
+  </div>
+
+  <div class="arena">
+
+    <div class="col A">
+      <h2>
+        <span class="dot"></span> Config A
+        <span class="preset">&ldquo;Aggressive&rdquo;</span>
+      </h2>
+      <canvas class="world" id="worldA" width="600" height="300"></canvas>
+      <div class="col-stats">
+        <div class="label">alive</div>     <div class="value" id="sA-alive">0</div>
+        <div class="label">cur</div>       <div class="value" id="sA-cur">0</div>
+        <div class="label">last gen</div>  <div class="value" id="sA-last">0</div>
+        <div class="label">best ever</div> <div class="value" id="sA-best">0</div>
+      </div>
+      <div class="ctrls" id="ctrlsA"></div>
+      <div class="pending" id="pendingA"></div>
+    </div>
+
+    <div class="col B">
+      <h2>
+        <span class="dot"></span> Config B
+        <span class="preset">&ldquo;Gentle&rdquo;</span>
+      </h2>
+      <canvas class="world" id="worldB" width="600" height="300"></canvas>
+      <div class="col-stats">
+        <div class="label">alive</div>     <div class="value" id="sB-alive">0</div>
+        <div class="label">cur</div>       <div class="value" id="sB-cur">0</div>
+        <div class="label">last gen</div>  <div class="value" id="sB-last">0</div>
+        <div class="label">best ever</div> <div class="value" id="sB-best">0</div>
+      </div>
+      <div class="ctrls" id="ctrlsB"></div>
+      <div class="pending" id="pendingB"></div>
+    </div>
+
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-card">
+      <h2>Fitness History (per generation)</h2>
+      <canvas id="chart" width="800" height="160"></canvas>
+      <div class="legend">
+        <span style="color:var(--cyan)"><span class="swatch" style="background:var(--cyan)"></span>A best</span>
+        <span style="color:var(--cyan)"><span class="swatch dashed"></span>A avg</span>
+        <span style="color:var(--magenta)"><span class="swatch" style="background:var(--magenta)"></span>B best</span>
+        <span style="color:var(--magenta)"><span class="swatch dashed"></span>B avg</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./sim.js"></script>
+</body>
+</html>

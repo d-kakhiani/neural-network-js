@@ -1,0 +1,16 @@
+{
+  "name": "neural-network-js",
+  "version": "0.2.0",
+  "description": "Tiny neuroevolution library: feedforward networks evolved with a genetic algorithm.",
+  "type": "module",
+  "main": "Run.js",
+  "scripts": {
+    "demo": "npx --yes serve -l 5173 ."
+  },
+  "exports": {
+    ".": "./Run.js",
+    "./config": "./config.js",
+    "./network": "./src/Network.js"
+  },
+  "license": "MIT"
+}

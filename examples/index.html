@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>neural-network-js — demos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 30% 10%, #1a1f2e, #0a0d14 70%);
+    color: #e6edf3;
+    font: 15px/1.5 -apple-system, system-ui, sans-serif;
+    padding: 48px 24px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 {
+    font-size: 32px; margin: 0 0 6px;
+    background: linear-gradient(90deg,#7dd3fc,#a78bfa);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { color: #94a3b8; max-width: 640px; margin-bottom: 36px; }
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  a.card {
+    display: block;
+    padding: 20px 22px;
+    border-radius: 12px;
+    background: #161b25;
+    border: 1px solid #232a3a;
+    color: inherit;
+    text-decoration: none;
+    transition: transform .15s, border-color .15s, background .15s;
+  }
+  a.card:hover { transform: translateY(-2px); border-color: #3b82f6; background: #1a2030; }
+  .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#1e293b; color:#7dd3fc; margin-bottom:10px; letter-spacing:.5px; text-transform:uppercase; }
+  .card h2 { margin: 6px 0 8px; font-size: 18px; }
+  .card p { margin: 0; color: #94a3b8; font-size: 13px; }
+  .meta { margin-top: 12px; font-size: 12px; color: #64748b; font-family: ui-monospace,monospace; }
+  footer { margin-top: 48px; color: #64748b; font-size: 13px; }
+  footer a { color: #7dd3fc; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>neural-network-js — demos</h1>
+  <p class="lede">
+    Same neuroevolution library, four problem shapes. Each demo has live config sliders, a generation/fitness chart, and a network visualization. Watch random networks become competent over a few minutes.
+  </p>
+
+  <div class="grid" style="margin-bottom:36px">
+    <a class="card" href="./learn/" style="border-color:#3a2d5a;background:#1c1530">
+      <span class="tag" style="color:#a78bfa">Start here</span>
+      <h2>Learn the building blocks</h2>
+      <p>Single neuron, forward pass walkthrough, and breeding visualizer — for intro AI students.</p>
+      <div class="meta">3 micro-tools</div>
+    </a>
+  </div>
+
+  <h2 style="margin:24px 0 14px;font-size:18px;color:#cbd5e1">Game-world demos</h2>
+
+  <div class="grid">
+    <a class="card" href="./flappy/">
+      <span class="tag">Reflex</span>
+      <h2>Flappy</h2>
+      <p>Birds learn when to flap to thread moving gaps. Sparse, binary decisions.</p>
+      <div class="meta">3 inputs · 1 output</div>
+    </a>
+
+    <a class="card" href="./cars/">
+      <span class="tag">Control</span>
+      <h2>Cars</h2>
+      <p>Cars with ray sensors discover how to steer around a closed-loop track.</p>
+      <div class="meta">5 inputs · 2 outputs</div>
+    </a>
+
+    <a class="card" href="./foragers/">
+      <span class="tag">Navigation</span>
+      <h2>Foragers</h2>
+      <p>Creatures hunt food while avoiding predators — competing drives.</p>
+      <div class="meta">4 inputs · 2 outputs</div>
+    </a>
+
+    <a class="card" href="./pole/">
+      <span class="tag">Balance</span>
+      <h2>CartPole</h2>
+      <p>The classic inverted-pendulum benchmark, evolved instead of trained.</p>
+      <div class="meta">4 inputs · 1 output</div>
+    </a>
+
+    <a class="card" href="./snake/">
+      <span class="tag">Arcade</span>
+      <h2>Snake</h2>
+      <p>Classic Nokia-style Snake. Watch the best of each generation play on screen.</p>
+      <div class="meta">7 inputs · 3 outputs</div>
+    </a>
+
+    <a class="card" href="./compare/" style="border-color:#3a2d5a;background:#1c1530">
+      <span class="tag" style="color:#a78bfa">A/B race</span>
+      <h2>Side-by-side compare</h2>
+      <p>Two Flappy runs in parallel with different parameters. See which converges first.</p>
+      <div class="meta">2 configs · 1 problem</div>
+    </a>
+  </div>
+
+  <footer>
+    <p>Drag any slider during training to feel its effect. Crank speed to 25× to see hundreds of generations in seconds.</p>
+    <p>Source · <a href="../README.md">README</a></p>
+  </footer>
+</div>
+</body>
+</html>

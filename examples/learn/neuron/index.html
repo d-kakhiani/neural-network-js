@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Single Neuron Playground</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { color-scheme: dark; --line:#2a3142; --accent:#7dd3fc; --good:#22c55e; --bad:#ef4444; }
+  body { margin:0; background:#0a0d14; color:#e6edf3; font:15px/1.5 -apple-system,system-ui,sans-serif; padding:24px; }
+  .wrap { max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  .lede { color:#94a3b8; margin:0 0 24px; }
+  .layout { display:grid; gap:20px; grid-template-columns:1fr 360px; }
+  @media (max-width:900px){ .layout { grid-template-columns:1fr; } }
+  .panel { background:#11151e; border:1px solid var(--line); border-radius:12px; padding:18px; }
+  canvas { display:block; width:100%; max-width:100%; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; }
+  .row label { font-size:13px; color:#cbd5e1; min-width:60px; font-family:ui-monospace,monospace; }
+  .row input[type=range] { flex:1; }
+  .row .val { font-family:ui-monospace,monospace; color:var(--accent); min-width:54px; text-align:right; }
+  .formula { font-family:ui-monospace,monospace; font-size:13px; line-height:1.9; background:#0a0d14; padding:12px 14px; border-radius:8px; border:1px solid var(--line); }
+  .formula b { color:var(--accent); }
+  .formula .pos { color:var(--good); }
+  .formula .neg { color:var(--bad); }
+  h3 { margin:18px 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:#7dd3fc; }
+  a { color:#7dd3fc; }
+  .hint { color:#64748b; font-size:12px; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A single neuron</h1>
+  <p class="lede">A neuron multiplies each input by a weight, sums them, adds a bias, then squashes with the sigmoid. That's it. Drag the sliders.</p>
+
+  <div class="layout">
+    <div class="panel">
+      <canvas id="diagram" width="700" height="320"></canvas>
+      <div class="formula" id="formula"></div>
+      <div class="hint">Wire color = sign of weight · thickness = magnitude. The sigmoid plot shows where the weighted sum lands.</div>
+      <canvas id="sigmoid" width="700" height="180" style="margin-top:14px"></canvas>
+    </div>
+
+    <div class="panel">
+      <h3>Inputs</h3>
+      <div class="row"><label>x₁</label><input id="x1" type="range" min="-1" max="1" step="0.01" value="0.5"><span class="val" id="x1v"></span></div>
+      <div class="row"><label>x₂</label><input id="x2" type="range" min="-1" max="1" step="0.01" value="-0.3"><span class="val" id="x2v"></span></div>
+      <div class="row"><label>x₃</label><input id="x3" type="range" min="-1" max="1" step="0.01" value="0.8"><span class="val" id="x3v"></span></div>
+
+      <h3>Weights</h3>
+      <div class="row"><label>w₁</label><input id="w1" type="range" min="-2" max="2" step="0.01" value="0.7"><span class="val" id="w1v"></span></div>
+      <div class="row"><label>w₂</label><input id="w2" type="range" min="-2" max="2" step="0.01" value="-1.1"><span class="val" id="w2v"></span></div>
+      <div class="row"><label>w₃</label><input id="w3" type="range" min="-2" max="2" step="0.01" value="0.4"><span class="val" id="w3v"></span></div>
+
+      <h3>Bias</h3>
+      <div class="row"><label>b</label><input id="b" type="range" min="-2" max="2" step="0.01" value="0.1"><span class="val" id="bv"></span></div>
+
+      <h3>Try it</h3>
+      <div class="hint">Set all weights to 0 → output is always σ(b). Set bias huge positive → neuron always fires (~1). Flip sign of a weight → that input now inhibits instead of excites.</div>
+      <p style="margin-top:18px"><a href="../">← back to learn</a></p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const ids = ['x1','x2','x3','w1','w2','w3','b'];
+const sigmoid = z => 1/(1+Math.exp(-z));
+
+function read() {
+  return Object.fromEntries(ids.map(k => [k, parseFloat($(k).value)]));
+}
+
+function drawDiagram(s) {
+  const c = $('diagram'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+
+  const inputsX = 80, neuronX = 460, outputX = 640;
+  const inputsY = [80, 160, 240];
+  const neuronY = 160;
+
+  const ws = [s.w1, s.w2, s.w3];
+  const xs = [s.x1, s.x2, s.x3];
+
+  // wires
+  ws.forEach((w, i) => {
+    const t = Math.min(8, Math.abs(w) * 4 + 0.5);
+    ctx.strokeStyle = w >= 0 ? `rgba(34,197,94,${Math.min(1, Math.abs(w)/2)})` : `rgba(239,68,68,${Math.min(1, Math.abs(w)/2)})`;
+    ctx.lineWidth = t;
+    ctx.beginPath();
+    ctx.moveTo(inputsX+22, inputsY[i]);
+    ctx.lineTo(neuronX-30, neuronY);
+    ctx.stroke();
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px ui-monospace,monospace';
+    ctx.fillText(`w${i+1}=${w.toFixed(2)}`, (inputsX+neuronX)/2 - 30, (inputsY[i]+neuronY)/2 - 8);
+  });
+
+  // input nodes
+  ctx.font = '13px ui-monospace,monospace';
+  xs.forEach((x, i) => {
+    ctx.beginPath(); ctx.arc(inputsX, inputsY[i], 22, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(125,211,252,${0.3 + Math.abs(x)*0.6})`;
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(`x${i+1}`, inputsX, inputsY[i] - 4);
+    ctx.font = '11px ui-monospace,monospace';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(x.toFixed(2), inputsX, inputsY[i] + 10);
+    ctx.font = '13px ui-monospace,monospace';
+  });
+
+  // neuron
+  const sum = s.w1*s.x1 + s.w2*s.x2 + s.w3*s.x3 + s.b;
+  const out = sigmoid(sum);
+  ctx.beginPath(); ctx.arc(neuronX, neuronY, 42, 0, Math.PI*2);
+  ctx.fillStyle = `rgba(167,139,250,${0.25 + out*0.7})`;
+  ctx.fill();
+  ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font = '11px ui-monospace,monospace';
+  ctx.fillText('σ(Σ + b)', neuronX, neuronY - 8);
+  ctx.font = 'bold 14px ui-monospace,monospace';
+  ctx.fillText(out.toFixed(3), neuronX, neuronY + 10);
+
+  // bias label
+  ctx.fillStyle = '#94a3b8'; ctx.font = '12px ui-monospace,monospace';
+  ctx.fillText(`b=${s.b.toFixed(2)}`, neuronX, neuronY + 60);
+
+  // output
+  ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(neuronX+42, neuronY); ctx.lineTo(outputX-22, neuronY); ctx.stroke();
+  ctx.beginPath(); ctx.arc(outputX, neuronY, 22, 0, Math.PI*2);
+  ctx.fillStyle = `rgba(167,139,250,${0.3 + out*0.6})`; ctx.fill();
+  ctx.strokeStyle = '#a78bfa'; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px ui-monospace,monospace';
+  ctx.fillText('y', outputX, neuronY);
+}
+
+function drawSigmoid(s) {
+  const c = $('sigmoid'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+
+  const xMin = -8, xMax = 8;
+  const sx = x => (x - xMin)/(xMax-xMin) * (W-40) + 30;
+  const sy = y => H - 20 - y * (H-40);
+
+  // axes
+  ctx.strokeStyle = '#2a3142'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(30, sy(0.5)); ctx.lineTo(W-10, sy(0.5)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx(0), 10); ctx.lineTo(sx(0), H-20); ctx.stroke();
+
+  // sigmoid curve
+  ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let px = 0; px <= W-40; px++) {
+    const x = xMin + (px/(W-40))*(xMax-xMin);
+    const y = sigmoid(x);
+    if (px === 0) ctx.moveTo(sx(x), sy(y));
+    else ctx.lineTo(sx(x), sy(y));
+  }
+  ctx.stroke();
+
+  // current point
+  const sum = s.w1*s.x1 + s.w2*s.x2 + s.w3*s.x3 + s.b;
+  const clampedSum = Math.max(xMin, Math.min(xMax, sum));
+  const out = sigmoid(sum);
+  ctx.fillStyle = '#a78bfa';
+  ctx.beginPath(); ctx.arc(sx(clampedSum), sy(out), 6, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#94a3b8'; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign='left';
+  ctx.fillText(`Σ + b = ${sum.toFixed(2)}  →  σ = ${out.toFixed(3)}`, 36, 18);
+}
+
+function drawFormula(s) {
+  const parts = [
+    {w: s.w1, x: s.x1, n: 1},
+    {w: s.w2, x: s.x2, n: 2},
+    {w: s.w3, x: s.x3, n: 3},
+  ];
+  const sum = s.w1*s.x1 + s.w2*s.x2 + s.w3*s.x3 + s.b;
+  const out = sigmoid(sum);
+
+  const term = (p, idx) => {
+    const v = p.w * p.x;
+    const sign = v >= 0 ? (idx === 0 ? '' : ' + ') : ' − ';
+    const cls = v >= 0 ? 'pos' : 'neg';
+    return `${sign}<span class="${cls}">(${p.w.toFixed(2)} × ${p.x.toFixed(2)})</span>`;
+  };
+  const biasSign = s.b >= 0 ? ' + ' : ' − ';
+  const biasCls  = s.b >= 0 ? 'pos' : 'neg';
+
+  $('formula').innerHTML =
+    `Σ = ${parts.map(term).join('')}${biasSign}<span class="${biasCls}">${Math.abs(s.b).toFixed(2)}</span> = <b>${sum.toFixed(3)}</b><br>` +
+    `y = σ(${sum.toFixed(3)}) = 1 / (1 + e<sup>${(-sum).toFixed(2)}</sup>) = <b>${out.toFixed(4)}</b>`;
+}
+
+function update() {
+  const s = read();
+  ids.forEach(k => $(k+'v').textContent = parseFloat($(k).value).toFixed(2));
+  drawDiagram(s);
+  drawSigmoid(s);
+  drawFormula(s);
+}
+
+ids.forEach(k => $(k).addEventListener('input', update));
+update();
+</script>
+</body>
+</html>

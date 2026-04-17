@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Foragers - Neuroevolution Demo</title>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --panel: #161b22;
+      --panel-2: #1f2630;
+      --border: #2a313c;
+      --text: #d0d7de;
+      --muted: #8b949e;
+      --accent: #ffd23f;
+      --accent-2: #58a6ff;
+      --good: #3fb950;
+      --bad: #f85149;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px; min-height: 100vh;
+    }
+    h1 { font-size: 16px; margin: 0 0 6px 0; color: var(--accent); }
+    h2 { font-size: 12px; margin: 16px 0 6px 0; color: var(--muted);
+         text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+    .layout {
+      display: grid;
+      grid-template-columns: 820px 360px;
+      gap: 16px;
+      padding: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    canvas#world {
+      display: block;
+      background: #07090d;
+      border-radius: 6px;
+      width: 800px; height: 500px;
+    }
+    canvas#chart, canvas#netviz {
+      display: block;
+      background: #0a0d12;
+      border-radius: 6px;
+      margin-top: 6px;
+    }
+    .stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px;
+      margin-top: 10px; font-variant-numeric: tabular-nums;
+    }
+    .stats div span:first-child { color: var(--muted); }
+    .stats div span:last-child { float: right; color: var(--text); font-weight: 600; }
+    .controls label {
+      display: grid;
+      grid-template-columns: 1fr 50px;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0;
+    }
+    .controls .lbl-name { color: var(--muted); font-size: 12px; }
+    .controls .lbl-val { color: var(--accent-2); font-variant-numeric: tabular-nums; text-align: right; }
+    .controls input[type="range"] {
+      grid-column: 1 / 3;
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 5px;
+      font-size: 12px; cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button.active { background: var(--accent); color: #000; border-color: var(--accent); }
+    .legend { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; margin-right: 4px;}
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="panel">
+      <h1>Foragers - Neuroevolution</h1>
+      <div class="legend">
+        <span class="dot" style="background:#3fb950"></span>food
+        <span class="dot" style="background:#f85149; border-radius:0; width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:8px solid #f85149;"></span>
+        predator
+        <span class="dot" style="background:#58a6ff"></span>creature
+        <span class="dot" style="background:#ffd23f"></span>best creature
+      </div>
+      <canvas id="world" width="800" height="500"></canvas>
+      <div class="stats">
+        <div><span>Generation</span><span id="s-gen">0</span></div>
+        <div><span>Alive</span><span id="s-alive">0</span></div>
+        <div><span>Best ever</span><span id="s-best-ever">0</span></div>
+        <div><span>Current best</span><span id="s-best-now">0</span></div>
+        <div><span>Food remaining</span><span id="s-food">0</span></div>
+        <div><span>Frame in gen</span><span id="s-frame">0</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Speed</h2>
+      <div class="row">
+        <button id="btn-pause">Pause</button>
+        <button id="btn-1x" class="active">1x</button>
+        <button id="btn-5x">5x</button>
+        <button id="btn-25x">25x</button>
+      </div>
+
+      <h2>Evolution Parameters</h2>
+      <div class="controls" id="controls"></div>
+      <div class="legend">Changes apply on the next generation.</div>
+
+      <h2>Fitness</h2>
+      <canvas id="chart" width="200" height="120"></canvas>
+
+      <h2>Best network</h2>
+      <canvas id="netviz" width="336" height="220"></canvas>
+    </div>
+  </div>
+  <script type="module" src="./sim.js"></script>
+</body>
+</html>

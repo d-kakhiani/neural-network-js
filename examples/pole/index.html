@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Cart-Pole Neuroevolution</title>
+<style>
+  :root {
+    --bg: #0f1216;
+    --panel: #161b22;
+    --panel-2: #1c222b;
+    --border: #2a313c;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #f6c945;
+    --good: #3fb950;
+    --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    font-size: 13px;
+    height: 100%;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 16px;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .panel h2 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  canvas {
+    display: block;
+    background: #0a0d11;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 4px 0;
+  }
+  .header h1 {
+    margin: 0; font-size: 16px; letter-spacing: 0.02em;
+  }
+  .header .accent { color: var(--accent); }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  button:hover { background: #232a35; }
+  button.active {
+    background: var(--accent);
+    color: #1a1a1a;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .slider-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 50px;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+  }
+  .slider-row label { color: var(--muted); font-size: 11px; }
+  .slider-row .val {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-size: 11px;
+    text-align: right;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+  }
+  .stat {
+    display: flex; justify-content: space-between;
+    padding: 3px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .stat .k { color: var(--muted); font-size: 11px; }
+  .stat .v {
+    color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600;
+    font-size: 12px;
+  }
+  .stat .v.accent { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="layout">
+    <div class="main">
+      <div class="header">
+        <h1><span class="accent">Cart-Pole</span> Neuroevolution</h1>
+        <div class="controls">
+          <button id="btnPause">Pause</button>
+          <button id="speed1" class="active">1x</button>
+          <button id="speed5">5x</button>
+          <button id="speed25">25x</button>
+          <button id="btnReset">Reset</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Arena</h2>
+        <canvas id="arena" width="800" height="400"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Best network</h2>
+        <canvas id="netCanvas" width="800" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="panel">
+        <h2>Stats</h2>
+        <div class="stats">
+          <div class="stat"><span class="k">Generation</span><span class="v accent" id="sGen">0</span></div>
+          <div class="stat"><span class="k">Alive</span><span class="v" id="sAlive">0</span></div>
+          <div class="stat"><span class="k">Best ever</span><span class="v accent" id="sBestEver">0</span></div>
+          <div class="stat"><span class="k">Current best</span><span class="v" id="sCurBest">0</span></div>
+          <div class="stat"><span class="k">Success rate</span><span class="v" id="sSuccess">0%</span></div>
+          <div class="stat"><span class="k">Avg last gen</span><span class="v" id="sAvg">0</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Fitness history</h2>
+        <canvas id="chart" width="330" height="120"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Evolution params</h2>
+        <div class="slider-row">
+          <label>population</label>
+          <input type="range" id="population" min="10" max="150" step="1" value="60">
+          <span class="val" id="vpopulation">60</span>
+        </div>
+        <div class="slider-row">
+          <label>mutationRate</label>
+          <input type="range" id="mutationRate" min="0" max="1" step="0.01" value="0.08">
+          <span class="val" id="vmutationRate">0.08</span>
+        </div>
+        <div class="slider-row">
+          <label>mutationRange</label>
+          <!-- CartPole: very small mutationRange (0.25) — pole balancing needs fine motor control,
+               big perturbations destroy a working policy. -->
+          <input type="range" id="mutationRange" min="0" max="2" step="0.01" value="0.25">
+          <span class="val" id="vmutationRange">0.25</span>
+        </div>
+        <div class="slider-row">
+          <label>crossoverRate</label>
+          <input type="range" id="crossoverRate" min="0" max="1" step="0.01" value="0.5">
+          <span class="val" id="vcrossoverRate">0.50</span>
+        </div>
+        <div class="slider-row">
+          <label>fromPrevious</label>
+          <input type="range" id="fromPrevious" min="0" max="0.5" step="0.01" value="0.2">
+          <span class="val" id="vfromPrevious">0.20</span>
+        </div>
+        <div class="slider-row">
+          <label>newRandom</label>
+          <input type="range" id="newRandom" min="0" max="0.5" step="0.01" value="0.1">
+          <span class="val" id="vnewRandom">0.10</span>
+        </div>
+        <div class="slider-row">
+          <label>numChildren</label>
+          <input type="range" id="numberOfChildren" min="1" max="5" step="1" value="1">
+          <span class="val" id="vnumberOfChildren">1</span>
+        </div>
+        <div style="margin-top:6px; color: var(--muted); font-size:11px;">
+          Slider changes apply at the start of the next generation.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./sim.js"></script>
+</body>
+</html>

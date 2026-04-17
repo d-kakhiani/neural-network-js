@@ -13,9 +13,10 @@ export class Network {
     }
     let previousLayerNeurons = 0, index = 0;
     this.indexWeights = 0;
+    this.indexBiases = 0;
 
     for (let item of data.neurons) {
-      this.addLayers(index++, item, previousLayerNeurons, data.weights);
+      this.addLayers(index++, item, previousLayerNeurons, data.weights, data.biases);
       previousLayerNeurons = item;
     }
   }
@@ -46,9 +47,10 @@ export class Network {
    * @param index - what is current layer index
    * @param numberOfNeurons - how many neurons are there in current layer
    * @param previousNumberOfNeurons - how many neurons were in previous layer
-   * @param weights - weights for initial value of neurons
+   * @param weights - flat weights for initial value of neurons
+   * @param biases - flat biases (optional, defaults to zero for backward compat with older saves)
    */
-  addLayers(index, numberOfNeurons, previousNumberOfNeurons, weights = []) {
+  addLayers(index, numberOfNeurons, previousNumberOfNeurons, weights = [], biases = []) {
     const layer = new Layer(index).populate(numberOfNeurons, previousNumberOfNeurons);
     if (weights.length) {
       for (let j in layer.neurons) {
@@ -56,6 +58,8 @@ export class Network {
           layer.neurons[j].weights[k] = weights[this.indexWeights];
           this.indexWeights++;
         }
+        layer.neurons[j].bias = biases.length > this.indexBiases ? biases[this.indexBiases] : 0;
+        this.indexBiases++;
       }
     }
     this.layers.push(layer);
@@ -66,27 +70,23 @@ export class Network {
   }
 
   /**
-   * get hard copy of this network.
-   * @returns {{neurons: Array, weights: Array}}  Number of Neurons each layer, and flat weights
+   * Hard copy of this network as a plain serializable object.
    */
   get data() {
-    const networkData = {
-      neurons: [],
-      weights: []
-    };
+    const networkData = { neurons: [], weights: [], biases: [] };
     for (let layer of this.layers) {
       networkData.neurons.push(layer.neurons.length);
       for (let neuron of layer.neurons) {
         networkData.weights.push(...neuron.weights);
+        networkData.biases.push(neuron.bias);
       }
     }
     return networkData;
   }
 
   /**
-   * Calculate outputs and return output layer neurons values
-   * @param inputs
-   * @returns {Number[]}
+   * Forward pass: feed inputs into the input layer, propagate through hidden
+   * layers using sigmoid activation, return output layer values.
    */
   compute(inputs) {
     let neuronIndex = 0;
@@ -96,17 +96,16 @@ export class Network {
       }
       neuronIndex++;
     }
-    let prevLayer = this.layers[0];
-
-    for (let layer of this.layers.filter((value, index) => index > 0)) {
+    for (let li = 1; li < this.layers.length; li++) {
+      const prevLayer = this.layers[li - 1];
+      const layer = this.layers[li];
       for (let neuron of layer.neurons) {
-        let sum = 0;
-        for (let index in prevLayer.neurons) {
-          sum += prevLayer.neurons[index].value * neuron.weights[index];
+        let sum = neuron.bias;
+        for (let i = 0; i < prevLayer.neurons.length; i++) {
+          sum += prevLayer.neurons[i].value * neuron.weights[i];
         }
         neuron.value = Utils.activation(sum);
       }
-      prevLayer = layer;
     }
 
     return this.lastLayer.neurons.map((item) => item.value);

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Neuroevolution Cars</title>
+<style>
+  :root {
+    --bg: #0e1117;
+    --panel: #161b22;
+    --panel2: #1f2630;
+    --fg: #e6edf3;
+    --muted: #8b949e;
+    --accent: #ffd23f;
+    --green: #3fb950;
+    --red: #f85149;
+    --border: #30363d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+  }
+  h1 {
+    font-size: 16px;
+    margin: 0 0 8px 0;
+    color: var(--accent);
+  }
+  h2 {
+    font-size: 12px;
+    margin: 0 0 6px 0;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 820px 1fr;
+    gap: 12px;
+    padding: 12px;
+    min-height: 100vh;
+  }
+  .left, .right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+  }
+  canvas#world {
+    background: #0a0d12;
+    display: block;
+    border-radius: 4px;
+  }
+  canvas#chart, canvas#net {
+    background: #0a0d12;
+    display: block;
+    border-radius: 4px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .row label {
+    flex: 0 0 130px;
+    color: var(--muted);
+  }
+  .row input[type=range] {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+  .row .val {
+    flex: 0 0 50px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .btnrow { display: flex; gap: 6px; flex-wrap: wrap; }
+  button {
+    background: var(--panel2);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  button:hover { background: #2a313c; }
+  button.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+  }
+  .stats div { color: var(--muted); }
+  .stats div span { color: var(--fg); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="left">
+    <div class="panel">
+      <h1>Neuroevolution Cars</h1>
+      <canvas id="world" width="800" height="500"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Network</h2>
+      <canvas id="net" width="800" height="220"></canvas>
+    </div>
+  </div>
+  <div class="right">
+    <div class="panel">
+      <h2>Controls</h2>
+      <div class="btnrow">
+        <button id="speed1">1×</button>
+        <button id="speed5" class="active">5×</button>
+        <button id="speed25">25×</button>
+        <button id="pause">Pause</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Evolution Config (applies next gen)</h2>
+      <div class="row"><label>population</label><input type="range" id="population" min="10" max="120" step="1" value="80"><span class="val" id="population_v">80</span></div>
+      <div class="row"><label>mutationRate</label><input type="range" id="mutationRate" min="0" max="1" step="0.01" value="0.12"><span class="val" id="mutationRate_v">0.12</span></div>
+      <div class="row"><label>mutationRange</label><input type="range" id="mutationRange" min="0" max="2" step="0.01" value="0.4"><span class="val" id="mutationRange_v">0.40</span></div>
+      <div class="row"><label>crossoverRate</label><input type="range" id="crossoverRate" min="0" max="1" step="0.01" value="0.5"><span class="val" id="crossoverRate_v">0.50</span></div>
+      <div class="row"><label>fromPrevious</label><input type="range" id="fromPrevious" min="0" max="0.5" step="0.01" value="0.2"><span class="val" id="fromPrevious_v">0.20</span></div>
+      <div class="row"><label>newRandom</label><input type="range" id="newRandom" min="0" max="0.5" step="0.01" value="0.1"><span class="val" id="newRandom_v">0.10</span></div>
+      <div class="row"><label>numberOfChildren</label><input type="range" id="numberOfChildren" min="1" max="5" step="1" value="1"><span class="val" id="numberOfChildren_v">1</span></div>
+    </div>
+    <div class="panel">
+      <h2>Stats</h2>
+      <div class="stats">
+        <div>generation: <span id="s_gen">0</span></div>
+        <div>alive: <span id="s_alive">0</span></div>
+        <div>best ever cps: <span id="s_bestever">0</span></div>
+        <div>current best: <span id="s_curbest">0</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Fitness</h2>
+      <canvas id="chart" width="200" height="120"></canvas>
+    </div>
+  </div>
+</div>
+<script type="module" src="./sim.js"></script>
+</body>
+</html>
